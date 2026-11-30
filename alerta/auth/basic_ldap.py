@@ -95,7 +95,7 @@ def login():
         result = [r for r in ldap_connection.search_s(
             base=user_base_dn or base_dn,
             scope=ldap.SCOPE_SUBTREE,
-            filterstr=user_filter.format(username=safe_username),
+            filterstr=user_filter.format(username=safe_username, domain=safe_domain),
             attrlist=user_attrs
         ) if None not in r]
 

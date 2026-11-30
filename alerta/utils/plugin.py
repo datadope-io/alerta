@@ -1,6 +1,7 @@
 import logging
 from collections import OrderedDict
 from importlib.metadata import PackageNotFoundError
+from importlib.metadata import distribution as _distribution
 from importlib.metadata import entry_points as _entry_points
 from typing import TYPE_CHECKING
 
@@ -48,17 +49,40 @@ class Plugins:
             except Exception as e:
                 LOG.error(f"Failed to load plugin '{name}': {str(e)}")
         LOG.info(f"All server plugins enabled: {', '.join(self.plugins.keys())}")
+        routing_dist = self.config.get('ROUTING_DIST')
         try:
+            self.rules = self._load_routing_rules(routing_dist)
+        except (PackageNotFoundError, ImportError) as e:
+            if routing_dist:
+                LOG.warning(f"Failed to load routing rules from distribution '{routing_dist}': {e}. "
+                            f'All plugins will be evaluated.')
+            else:
+                LOG.info('No plugin routing rules found. All plugins will be evaluated.')
+
+    @staticmethod
+    def _load_routing_rules(routing_dist=None):
+        """
+        Load the 'rules' entry point of the 'alerta.routing' group.
+
+        If ROUTING_DIST is set, the entry point is taken from that distribution package. Otherwise, the first
+        entry point found among all installed packages is used.
+        """
+        if routing_dist:
+            routing_eps = [
+                ep for ep in _distribution(routing_dist).entry_points
+                if ep.group == 'alerta.routing' and ep.name == 'rules'
+            ]
+        else:
             try:
-                routing_eps = _entry_points(group='alerta.routing', name='rules')
+                routing_eps = list(_entry_points(group='alerta.routing', name='rules'))
             except TypeError:
                 routing_eps = [ep for ep in _entry_points().get('alerta.routing', []) if ep.name == 'rules']
-            if routing_eps:
-                self.rules = routing_eps[0].load()  # type: ignore
-            else:
-                raise ImportError('No routing entry point found')
-        except (PackageNotFoundError, ImportError):
-            LOG.info('No plugin routing rules found. All plugins will be evaluated.')
+            if len(routing_eps) > 1:
+                LOG.warning("Several routing rules found: %s. Using '%s'. Set ROUTING_DIST to choose one.",
+                            ', '.join(ep.value for ep in routing_eps), routing_eps[0].value)
+        if not routing_eps:
+            raise ImportError('No routing entry point found')
+        return routing_eps[0].load()
 
     def routing(self, alert: 'Alert') -> 'Tuple[Iterable[PluginBase], Config]':
         try:

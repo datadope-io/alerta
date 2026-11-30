@@ -1,3 +1,14 @@
+## v9.1.0+datadope.1 (2026-11-30)
+
+### Feat
+
+- **auth**: the LDAP user search filter (`LDAP_USER_FILTER`) accepts the `{domain}` placeholder, next to `{username}`. Both values are escaped
+- **plugin**: restore `ROUTING_DIST` to choose the distribution package that provides the `alerta.routing` entry point `rules` (it was ignored since #2041). The default is now `None`: the first routing rules found are used, with a warning when there are several. Before 9.1.0 the default was `alerta-routing`
+
+### Fix
+
+- **plugin**: loading the routing rules failed with `KeyError: 0` on Python 3.12 and later, because `importlib.metadata.EntryPoints` does not support integer indexes
+
 ## v9.1.0 (2026-03-28)
 
 ### Feat
