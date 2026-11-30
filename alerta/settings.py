@@ -266,7 +266,7 @@ GOOGLE_TRACKING_ID = None
 AUTO_REFRESH_INTERVAL = 5000  # ms
 
 # Routing
-ROUTING_DIST = 'alerta-routing'
+ROUTING_DIST = None  # distribution package with the 'alerta.routing' entry point 'rules' (default: first one found)
 
 # Plugins
 PLUGINS = ['remote_ip', 'reject', 'heartbeat', 'blackout', 'forwarder']
