@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 
 from alerta.app import create_app, db, plugins
 from alerta.models.enums import Scope
@@ -59,6 +60,18 @@ class AuthProxyTestCase(unittest.TestCase):
 
         response = self.client.get('/alerts', headers=headers)
         self.assertEqual(response.status_code, 200, response.data)
+
+    def test_proxy_auto_signup_failure_is_an_error(self):
+
+        headers = {
+            'X-Proxy-User': 'john2@doe.com',
+            'X-Proxy-Roles': 'foo;user;bar'
+        }
+
+        with patch('alerta.models.user.User.create', side_effect=Exception('cannot create')):
+            response = self.client.get('/alerts', headers=headers)
+        self.assertEqual(response.status_code, 500, response.data)
+        self.assertIn('cannot create', response.data.decode('utf-8'))
 
     def test_proxy_admin_user(self):
 

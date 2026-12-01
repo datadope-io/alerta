@@ -1,3 +1,15 @@
+## v9.1.0+datadope.2 (2026-12-01)
+
+### Fix
+
+- **auth**: an error creating the user was ignored, because the `ApiError` was built but never raised, in the sign-up with the basic provider (`/auth/signup`), in the SAML login and in the auto sign-up of the auth proxy. The request went on with a user that had not been created. It is now an HTTP 500 with the reason
+- **users**: the same problem in the creation of a user by an admin (`POST /user`)
+- **commands**: `alertad key --all` failed with `AttributeError` when the creation of the key of an admin failed. The error is written, the keys of the other admins are still created or listed and the command exits with 1
+
+### Chore
+
+- **tox**: `allowlist_externals` replaces the deprecated `whitelist_externals`
+
 ## v9.1.0+datadope.1 (2026-11-30)
 
 ### Feat

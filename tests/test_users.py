@@ -1,5 +1,6 @@
 import json
 import unittest
+from unittest.mock import patch
 
 from alerta.app import create_app, db
 from alerta.models.enums import Scope
@@ -42,6 +43,21 @@ class UsersTestCase(unittest.TestCase):
 
     def tearDown(self):
         db.destroy()
+
+    def test_user_creation_failure_is_an_error(self):
+
+        payload = {
+            'name': 'John Doe',
+            'email': 'john@doe.com',
+            'password': 'p8ssw0rd',
+            'roles': ['operator']
+        }
+        with patch('alerta.models.user.User.create', side_effect=Exception('cannot create')):
+            response = self.client.post('/user', data=json.dumps(payload), headers=self.headers)
+        self.assertEqual(response.status_code, 500, response.data)
+        data = json.loads(response.data.decode('utf-8'))
+        self.assertEqual(data['status'], 'error')
+        self.assertIn('cannot create', data['message'])
 
     def test_user(self):
 

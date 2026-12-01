@@ -83,13 +83,19 @@ def key(username, want_key, scopes, duration, text, customer, all, force):
             return key
 
     if all:
+        failed = False
         for admin in current_app.config['ADMIN_USERS']:
             keys = [k for k in ApiKey.find_by_user(admin) if k.scopes == scopes]
             if keys and not force:
                 key = keys[0]
             else:
                 key = create_key(admin)
-            click.echo(f'{key.key:40} {key.user}')
+            if key:
+                click.echo(f'{key.key:40} {key.user}')
+            else:
+                failed = True  # the error has been written by create_key
+        if failed:
+            sys.exit(1)
 
     elif username:
         keys = [k for k in ApiKey.find_by_user(username) if k.scopes == scopes]

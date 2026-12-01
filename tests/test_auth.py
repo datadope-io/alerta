@@ -1,6 +1,7 @@
 import base64
 import json
 import unittest
+from unittest.mock import patch
 
 from mohawk import Sender
 
@@ -220,6 +221,22 @@ class AuthTestCase(unittest.TestCase):
 
         response = self.client.delete('/key/' + ro_api_key, headers=self.headers)
         self.assertEqual(response.status_code, 200)
+
+    def test_signup_failure_is_an_error(self):
+
+        payload = {
+            'name': 'Napoleon Bonaparte',
+            'email': 'napoleon@bonaparte.fr',
+            'password': 'blackforest',
+            'text': 'added to circle of trust'
+        }
+        with patch('alerta.models.user.User.create', side_effect=Exception('cannot create')):
+            response = self.client.post('/auth/signup', data=json.dumps(payload),
+                                        content_type='application/json')
+        self.assertEqual(response.status_code, 500, response.data)
+        data = json.loads(response.data.decode('utf-8'))
+        self.assertEqual(data['status'], 'error')
+        self.assertIn('cannot create', data['message'])
 
     def test_users(self):
 
